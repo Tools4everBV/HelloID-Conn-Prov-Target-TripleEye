@@ -84,6 +84,39 @@
           "StoreInAccountData": false
         }
       ]
+    },
+    {
+      "Name": "registrationURL",
+      "Description": "Filled by the create script with the registration URL based on the invitationId.",
+      "Type": "Text",
+      "MappingActions": [
+        {
+          "MapForActions": [
+            "Create"
+          ],
+          "MappingMode": "None",
+          "Value": "\"\"",
+          "UsedInNotifications": true,
+          "StoreInAccountData": false
+        }
+      ]
+    },
+    {
+      "Name": "id",
+      "Description": "The id of the TripleEye account, used as AccountReference.",
+      "Type": "Text",
+      "MappingActions": [
+        {
+          "MapForActions": [
+            "Create",
+            "Update"
+          ],
+          "MappingMode": "None",
+          "Value": "\"\"",
+          "UsedInNotifications": false,
+          "StoreInAccountData": true
+        }
+      ]
     }
   ],
   "UniqueFieldNames": []

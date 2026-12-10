@@ -72,7 +72,7 @@ try {
         'X-Signature' = Get-SignatureForEmptyBody
     }
 
-    $skip = 250
+    $skip = 0
     $totalAccounts = 0
     do {
         $filter = @{ skip = $skip } | ConvertTo-Json -Compress

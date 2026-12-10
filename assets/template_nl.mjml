@@ -1,0 +1,74 @@
+<mjml>
+  <mj-body background-color="#E7E7E7">
+    <mj-section>
+      <mj-column>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#4a8fca" padding-top="0" padding-bottom="0">
+      <mj-column width="25%">
+        <mj-image src="https://customer.helloid.com/appearance/companyicon" width="50px" height="50px">
+        </mj-image>
+      </mj-column>
+      <mj-column width="75%">
+        <mj-text font-family="Arial, Helvetica, sans-serif" font-size="14px" color="#FFFFFF" padding-top="25px" padding-bottom="25px">
+          <b>
+            Registratiecode Toegang app – {{person.displayName||"Onbekend"}}
+            <br/>
+          </b>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#FFFFFF">
+      <mj-column width="100%">
+        <mj-text font-family="Arial, Helvetica, sans-serif" font-size="14px" color="#111111">
+          Beste {{person.name.nickName||"medewerker"}},
+          <br/>
+          <br/>
+          U heeft een registratiecode van [Organisatienaam] ontvangen.
+          <br/>
+          <br/>
+          Voeg via onderstaande link deze registratiecode toe aan de Toegang app, zodat u automatisch sleutels voor deuren van [Organisatienaam] kunt ontvangen.
+        </mj-text>
+        <mj-button font-family="Arial, Helvetica, sans-serif" font-size="14px" background-color="#4a8fca" color="#FFFFFF" href="{{data.registrationURL}}">
+          Registratiecode toevoegen
+        </mj-button>
+        <mj-text font-family="Arial, Helvetica, sans-serif" font-size="14px" color="#111111">
+          Werkt de knop niet? Kopieer dan deze link in uw browser:
+          <br/>
+          <a href="{{data.registrationURL}}">{{data.registrationURL}}</a>
+          <br/>
+          <br/>
+          Een eventueel in te vullen verificatiecode ontvangt u separaat van dit bericht, direct van [Organisatienaam].
+          <br/>
+          <br/>
+          Nog geen Toegang app geïnstalleerd? Doe dat dan eerst.
+          <br/>
+          <br/>
+          Volg de onderstaande link naar de app in de Play Store:
+          <br/>
+          <a href="https://play.google.com/store/apps/details?id=nl.triple_eye.access">Get it on Google Play</a>
+          <br/>
+          <br/>
+          Of volg onderstaande link naar de app in de App Store:
+          <br/>
+          <a href="https://apps.apple.com/nl/app/toegang/id1127384617">Download on the App Store</a>
+          <br/>
+          <br/>
+          Wij wensen u veel gebruiksgemak.
+          <br/>
+          <br/>
+          Met vriendelijke groet,
+          <br/>
+          ICT Servicedesk
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff">
+      <mj-column width="100%">
+        <mj-text align="center" font-family="Arial, Helvetica, sans-serif" font-size="12px" color="#999999">
+          Dit is een automatisch gegenereerd bericht.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

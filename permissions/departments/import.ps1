@@ -65,23 +65,15 @@ function Get-SignatureForEmptyBody () {
 #endregion
 
 try {
-    Write-Information 'Starting TripleEye permission group entitlement import'
+    Write-Information 'Starting TripleEye permission department entitlement import'
 
     $headers = @{
         token         = "$($actionContext.Configuration.Token)"
         'X-Signature' = Get-SignatureForEmptyBody
     }
 
-    # get permissions
-    $splatGetPermissions = @{
-        Uri     = "$($actionContext.Configuration.BaseUrl)/$($actionContext.Configuration.HookId)/organisation/departments"
-        Method  = 'GET'
-        Headers = $headers
-    }
-    $importedPermissions = Invoke-RestMethod @splatGetPermissions
-
-    # get accounts with pagination and imported permissions
-    $skip = 250
+    # get accounts with pagination and return the permissions per account
+    $skip = 0
     do {
         $filter = @{ skip = $skip } | ConvertTo-Json -Compress
         $encodedFilter = [System.Web.HttpUtility]::UrlEncode($filter)
@@ -92,46 +84,34 @@ try {
             Headers = $headers
         }
         $importedAccounts = Invoke-RestMethod @splatGetEmployees
+
+        if ($actionContext.DryRun) {
+            $importedAccounts = $importedAccounts | Select-Object -First 10
+        }
+
         $count = $importedAccounts.count
         $skip += 250
 
-        $importedAccountsWithPermissions = @()
         foreach ($importedAccount in $importedAccounts) {
-            $splatGetEmployeesWithPermissions = @{
+            $splatGetEmployeePermissions = @{
                 Uri     = "$($actionContext.Configuration.BaseUrl)/$($actionContext.Configuration.HookId)/organisation/employees/$($importedAccount.id)/getPermissions"
                 Method  = 'GET'
                 Headers = $headers
             }
-            $importedAccountsWithPermissions += Invoke-RestMethod @splatGetEmployeesWithPermissions
-        }
+            $importedAccountPermissions = Invoke-RestMethod @splatGetEmployeePermissions
 
-        foreach ($importedPermission in $importedPermissions) {
-            $accountReferences = @($importedAccountsWithPermissions | Where-Object { $_.departments -contains $importedPermission.id } | Select-Object -ExpandProperty id)
-
-            $permission = @{
-                PermissionReference = @{
-                    Reference = $importedPermission.id
-                }
-                Description         = "$($importedPermission.name)"
-                DisplayName         = "$($importedPermission.name)"
-                AccountReferences   = $accountReferences
-            }
-
-            $accountsBatchSize = 500
-            $numberOfAccounts = $accountReferences.count
-
-            if ($numberOfAccounts -gt 0) {
-                $batches = 0..($numberOfAccounts - 1) | Group-Object { [math]::Floor($_ / $accountsBatchSize) }
-
-                foreach ($batch in $batches) {
-                    $permission.AccountReferences = [array]($batch.Group | ForEach-Object { @($accountReferences[$_]) })
-                    Write-Output $permission
+            foreach ($accessGroupId in $importedAccountPermissions.departments) {
+                Write-Output @{
+                    PermissionReference = @{
+                        Reference = $accessGroupId
+                    }
+                    AccountReferences   = @($importedAccount.id)
                 }
             }
         }
     }
     while ($count -eq 250)
-    Write-Information 'TripleEye permission group entitlement import completed'
+    Write-Information 'TripleEye permission department entitlement import completed'
 }
 catch {
     $ex = $PSItem
@@ -139,10 +119,10 @@ catch {
         $($ex.Exception.GetType().FullName -eq 'System.Net.WebException')) {
         $errorObj = Resolve-TripleEyeError -ErrorObject $ex
         Write-Warning "Error at Line '$($errorObj.ScriptLineNumber)': $($errorObj.Line). Error: $($errorObj.ErrorDetails)"
-        Write-Error "Could not import TripleEye permission group entitlements. Error: $($errorObj.FriendlyMessage)"
+        Write-Error "Could not import TripleEye permission department entitlements. Error: $($errorObj.FriendlyMessage)"
     }
     else {
         Write-Warning "Error at Line '$($ex.InvocationInfo.ScriptLineNumber)': $($ex.InvocationInfo.Line). Error: $($ex.Exception.Message)"
-        Write-Error "Could not import TripleEye permission group entitlements. Error: $($ex.Exception.Message)"
+        Write-Error "Could not import TripleEye permission department entitlements. Error: $($ex.Exception.Message)"
     }
 }

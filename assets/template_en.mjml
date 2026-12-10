@@ -1,0 +1,74 @@
+<mjml>
+  <mj-body background-color="#E7E7E7">
+    <mj-section>
+      <mj-column>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#4a8fca" padding-top="0" padding-bottom="0">
+      <mj-column width="25%">
+        <mj-image src="https://customer.helloid.com/appearance/companyicon" width="50px" height="50px">
+        </mj-image>
+      </mj-column>
+      <mj-column width="75%">
+        <mj-text font-family="Arial, Helvetica, sans-serif" font-size="14px" color="#FFFFFF" padding-top="25px" padding-bottom="25px">
+          <b>
+            Registration code Entry app – {{person.displayName||"Unknown"}}
+            <br/>
+          </b>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#FFFFFF">
+      <mj-column width="100%">
+        <mj-text font-family="Arial, Helvetica, sans-serif" font-size="14px" color="#111111">
+          Dear {{person.name.nickName||"employee"}},
+          <br/>
+          <br/>
+          You have received a registration code from [OrganizationName].
+          <br/>
+          <br/>
+          Use the link below to add this registration code to the Entry app, so you will automatically receive keys for doors of [OrganizationName].
+        </mj-text>
+        <mj-button font-family="Arial, Helvetica, sans-serif" font-size="14px" background-color="#4a8fca" color="#FFFFFF" href="{{data.registrationURL}}">
+          Add registration code
+        </mj-button>
+        <mj-text font-family="Arial, Helvetica, sans-serif" font-size="14px" color="#111111">
+          Button not working? Copy this link into your browser:
+          <br/>
+          <a href="{{data.registrationURL}}">{{data.registrationURL}}</a>
+          <br/>
+          <br/>
+          If a verification code is required, you will receive it separately from this message, directly from [OrganizationName].
+          <br/>
+          <br/>
+          Haven't installed the Entry app yet? Please do that first.
+          <br/>
+          <br/>
+          Follow the link below to the app in the Play Store:
+          <br/>
+          <a href="https://play.google.com/store/apps/details?id=nl.triple_eye.access">Get it on Google Play</a>
+          <br/>
+          <br/>
+          Or follow the link below to the app in the App Store:
+          <br/>
+          <a href="https://apps.apple.com/nl/app/toegang/id1127384617">Download on the App Store</a>
+          <br/>
+          <br/>
+          We hope you enjoy using the app.
+          <br/>
+          <br/>
+          Kind regards,
+          <br/>
+          ICT Helpdesk
+        </mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#ffffff">
+      <mj-column width="100%">
+        <mj-text align="center" font-family="Arial, Helvetica, sans-serif" font-size="12px" color="#999999">
+          This is an automatically generated message.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>
