@@ -86,7 +86,7 @@ try {
             throw $_
         }
     }
-    $outputContext.PreviousData = $correlatedAccount
+    $outputContext.PreviousData = $correlatedAccount | Select-Object -Property @($outputContext.Data.PSObject.Properties.Name)
 
     if ($null -ne $correlatedAccount) {
         # Always compare the account against the current account in target system
@@ -94,7 +94,10 @@ try {
             ReferenceObject  = @($correlatedAccount.PSObject.Properties)
             DifferenceObject = @($actionContext.Data.PSObject.Properties)
         }
-        $propertiesChanged = Compare-Object @splatCompareProperties -PassThru | Where-Object { $_.SideIndicator -eq '=>' }
+        $propertiesChanged = Compare-Object @splatCompareProperties -CaseSensitive -PassThru | Where-Object {
+            $_.SideIndicator -eq '=>' -and
+            -not ([string]::IsNullOrEmpty($_.Value) -and [string]::IsNullOrEmpty($correlatedAccount.$($_.Name)))
+        }
         if ($propertiesChanged) {
             $action = 'UpdateAccount'
         } else {
@@ -125,9 +128,10 @@ try {
             }
             if (-not($actionContext.DryRun -eq $true)) {
                 Write-Information "Updating TripleEye account with accountReference: [$($actionContext.References.Account)]"
-                $null = Invoke-RestMethod @splatUpdateParams
+                $updatedAccount = Invoke-RestMethod @splatUpdateParams
+                $outputContext.Data = $updatedAccount | Select-Object -Property @($outputContext.Data.PSObject.Properties.Name)
             } else {
-                Write-Information "[DryRun] Update TripleEye account with accountReference: [$($actionContext.References.Account)], will be executed during enforcement"
+                Write-Information "[DryRun] Update TripleEye account with accountReference: [$($actionContext.References.Account)], will be executed during enforcement. Account property(s) to update: [$($propertiesChanged.Name -join ', ')]"
             }
             $outputContext.Success = $true
             $outputContext.AuditLogs.Add([PSCustomObject]@{
@@ -139,6 +143,7 @@ try {
 
         'NoChanges' {
             Write-Information "No changes to TripleEye account with accountReference: [$($actionContext.References.Account)]"
+            $outputContext.Data = $correlatedAccount | Select-Object -Property @($outputContext.Data.PSObject.Properties.Name)
             $outputContext.Success = $true
             $outputContext.AuditLogs.Add([PSCustomObject]@{
                     Message = 'No changes will be made to the account during enforcement'
