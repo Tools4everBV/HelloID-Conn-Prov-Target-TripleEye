@@ -63,73 +63,57 @@ function Get-SignatureForEmptyBody () {
 #endregion
 
 try {
-    Write-Information 'Starting TripleEye permission group entitlement import'
+    Write-Information 'Starting TripleEye permission access group entitlement import'
 
     $headers = @{
         token         = "$($actionContext.Configuration.Token)"
         'X-Signature' = Get-SignatureForEmptyBody
     }
 
-    # get permissions
-    $splatGetPermissions = @{
-        Uri     = "$($actionContext.Configuration.BaseUrl)/$($actionContext.Configuration.HookId)/organisation/accessGroups"
-        Method  = 'GET'
-        Headers = $headers
-    }
-    $importedPermissions = Invoke-RestMethod @splatGetPermissions
-    
-    # get accounts
-    $splatGetEmployees = @{
-        Uri     = "$($actionContext.Configuration.BaseUrl)/$($actionContext.Configuration.HookId)/organisation/employees"
-        Method  = 'GET'
-        Headers = $headers
-    }
-    $importedAccounts = Invoke-RestMethod @splatGetEmployees
+    # get accounts with pagination and return the permissions per account
+    $skip = 0
+    do {
+        $filter = @{ skip = $skip } | ConvertTo-Json -Compress
+        $encodedFilter = [System.Web.HttpUtility]::UrlEncode($filter)
 
-    $importedAccountsWithPermissions = @()
-    foreach ($importedAccount in $importedAccounts) {
-        $splatGetEmployeesWithPermissions = @{
-            Uri     = "$($actionContext.Configuration.BaseUrl)/$($actionContext.Configuration.HookId)/organisation/employees/$($importedAccount.id)/getPermissions"
+        $splatGetEmployees = @{
+            Uri     = "$($actionContext.Configuration.BaseUrl)/$($actionContext.Configuration.HookId)/organisation/employees?filter=$encodedFilter"
             Method  = 'GET'
             Headers = $headers
         }
-        $importedAccountsWithPermissions += Invoke-RestMethod @splatGetEmployeesWithPermissions
-    }
+        $importedAccounts = Invoke-RestMethod @splatGetEmployees
+        $count = $importedAccounts.count
+        $skip += 250
 
-    foreach ($importedPermission in $importedPermissions) {
-        $accountReferences = @($importedAccountsWithPermissions | Where-Object { $_.accessGroups -contains $importedPermission.id } | Select-Object -ExpandProperty id)
-
-        $permission = @{
-            PermissionReference = @{
-                Reference = $importedPermission.id
+        foreach ($importedAccount in $importedAccounts) {
+            $splatGetEmployeePermissions = @{
+                Uri     = "$($actionContext.Configuration.BaseUrl)/$($actionContext.Configuration.HookId)/organisation/employees/$($importedAccount.id)/getPermissions"
+                Method  = 'GET'
+                Headers = $headers
             }
-            Description         = "$($importedPermission.name)"
-            DisplayName         = "$($importedPermission.name)"
-            AccountReferences   = $accountReferences
-        }
+            $importedAccountPermissions = Invoke-RestMethod @splatGetEmployeePermissions
 
-        $accountsBatchSize = 500
-        $numberOfAccounts = $accountReferences.count
-
-        if ($numberOfAccounts -gt 0) {
-            $batches = 0..($numberOfAccounts - 1) | Group-Object { [math]::Floor($_ / $accountsBatchSize) }
-
-            foreach ($batch in $batches) {
-                $permission.AccountReferences = [array]($batch.Group | ForEach-Object { @($accountReferences[$_]) })
-                Write-Output $permission
+            foreach ($accessGroupId in $importedAccountPermissions.accessGroups) {
+                Write-Output @{
+                    PermissionReference = @{
+                        Reference = $accessGroupId
+                    }
+                    AccountReferences   = @($importedAccount.id)
+                }
             }
         }
     }
-    Write-Information 'TripleEye permission group entitlement import completed'
+    while ($count -eq 250)
+    Write-Information 'TripleEye permission access group entitlement import completed'
 } catch {
     $ex = $PSItem
     if ($($ex.Exception.GetType().FullName -eq 'Microsoft.PowerShell.Commands.HttpResponseException') -or
         $($ex.Exception.GetType().FullName -eq 'System.Net.WebException')) {
         $errorObj = Resolve-TripleEyeError -ErrorObject $ex
         Write-Warning "Error at Line '$($errorObj.ScriptLineNumber)': $($errorObj.Line). Error: $($errorObj.ErrorDetails)"
-        Write-Error "Could not import TripleEye permission group entitlements. Error: $($errorObj.FriendlyMessage)"
+        Write-Error "Could not import TripleEye permission access group entitlements. Error: $($errorObj.FriendlyMessage)"
     } else {
         Write-Warning "Error at Line '$($ex.InvocationInfo.ScriptLineNumber)': $($ex.InvocationInfo.Line). Error: $($ex.Exception.Message)"
-        Write-Error "Could not import TripleEye permission group entitlements. Error: $($ex.Exception.Message)"
+        Write-Error "Could not import TripleEye permission access group entitlements. Error: $($ex.Exception.Message)"
     }
 }

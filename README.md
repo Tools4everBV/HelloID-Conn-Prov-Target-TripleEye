@@ -14,13 +14,15 @@
   - [Introduction](#introduction)
   - [Supported features](#supported-features)
   - [Getting started](#getting-started)
-    - [Prerequisites](#prerequisites)
+    - [HelloID Icon URL](#helloid-icon-url)
+    - [Requirements](#requirements)
     - [Connection settings](#connection-settings)
     - [Correlation configuration](#correlation-configuration)
     - [Field mapping](#field-mapping)
     - [Account Reference](#account-reference)
   - [Remarks](#remarks)
     - [Invitation Code](#invitation-code)
+    - [Registration URL](#registration-url)
     - [Allow External Management](#allow-external-management)
     - [Body Signature](#body-signature)
     - [Correlation Based on Email Address](#correlation-based-on-email-address)
@@ -34,7 +36,7 @@
 
 ## Introduction
 
-_HelloID-Conn-Prov-Target-TripleEye_ is a _target_ connector. _TripleEye_ provides a set of REST API's that allow you to programmatically interact with its data.
+_HelloID-Conn-Prov-Target-TripleEye_ is a _target_ connector. _TripleEye_ provides a set of REST APIs that allow you to programmatically interact with its data.
 
 ## Supported features
 
@@ -43,18 +45,27 @@ The following features are available:
 | Feature                                   | Supported | Actions                                 | Remarks |
 | ----------------------------------------- | --------- | --------------------------------------- | ------- |
 | **Account Lifecycle**                     | ✅         | Create, Update, Enable, Disable, Delete |         |
-| **Permissions AccessGroups**              | ✅         | Retrieve, Grant, Revoke                 |         |
-| **Permissions Departments**               | ✅         | Retrieve, Grant, Revoke                 |         |
+| **Permissions AccessGroups**              | ✅         | Retrieve, Grant, Revoke                 | Static  |
+| **Permissions Departments**               | ✅         | Retrieve, Grant, Revoke                 | Static  |
 | **Resources**                             | ❌         | -                                       |         |
-| **Entitlement Import: Accounts**          | ✅         |                                         |         |
-| **Entitlement Import: Permissions**       | ✅         |                                         |         |
-| **Governance Reconciliation Resolutions** | ❌         | -                                       |         |
+| **Entitlement Import: Accounts**          | ✅         | -                                       |         |
+| **Entitlement Import: Permissions**       | ✅         | -                                       |         |
+| **Governance Reconciliation Resolutions** | ✅         | -                                       |         |
 
 ## Getting started
 
-### Prerequisites
-- The credentials listed in the [Connection settings](#connection-settings).
-- Resources, [Allow External Management](#allow-external-management).
+### HelloID Icon URL
+URL of the icon used for the HelloID Provisioning target system.
+```
+https://raw.githubusercontent.com/Tools4everBV/HelloID-Conn-Prov-Target-TripleEye/refs/heads/main/Icon.png
+```
+
+### Requirements
+
+- **Credentials**:<br>
+  The HookId, Token and SignatureCode listed in the [Connection settings](#connection-settings) must be provided by TripleEye.
+- **Allow External Management**:<br>
+  Existing accounts and permissions that must be managed by HelloID need "Allow external management" enabled. See [Allow External Management](#allow-external-management).
 
 ### Connection settings
 
@@ -84,30 +95,37 @@ The correlation configuration is used to specify which properties will be used t
 
 The field mapping can be imported by using the _fieldMapping.json_ file.
 
+The fields `id` and `registrationURL` have mapping mode `None`. They are not sent to _TripleEye_, but are filled by the create script and returned to HelloID.
+
 ### Account Reference
 
 The account reference is populated with the property `id` property from _TripleEye_.
 
 ## Remarks
+
 ### Invitation Code
-The connector does not manage invitation codes. The application manager will send the invitation codes personally. The new employee will receive an email with a link to access the organization in the app on their phone.
+- **Not managed by the connector**: The connector does not manage invitation codes. TripleEye creates an invitation when the account is created. The new employee needs the invitation to access the organization in the Toegang app (English: Entry) on their phone.
+
+### Registration URL
+- **Returned on create only**: When a new account is created, the create script returns the registration link to HelloID in the field `registrationURL`. The link is built from the `invitationId` and `email` in the response:<br>
+  `https://simplex-online.nl/app.html?invId=<invitationId>&email=<email>&emp=1`<br>
+  The field is not filled when an existing account is correlated.
+- **Notification**: An example notification (NL and EN) to send this link to the new employee is available in [assets](assets/README.md).
 
 ### Allow External Management
-Existing accounts or permissions that are required to be managed by HelloID must have "Allow external management" enabled; otherwise, the API cannot modify or access the resource.
+- **Required for existing resources**: Existing accounts or permissions that are required to be managed by HelloID must have "Allow external management" enabled; otherwise, the API cannot modify or access the resource.
 
 ### Body Signature
-A signature is used to authenticate the request body, ensuring its integrity. Therefore, each web call requires a unique signature calculation. The current connector already handles this, but keep it in mind when adjusting the code.
+- **Signature per request**: A signature is used to authenticate the request body, ensuring its integrity. Therefore, each web call requires a unique signature calculation. The current connector already handles this, but keep it in mind when adjusting the code.
 
 ### Correlation Based on Email Address
-The connector relies on email addresses to correlate and match records between systems. Ensure that email addresses are accurately maintained and consistent across systems to avoid issues with data synchronization and matching.
+- **Email Address Correlation**: The connector relies on email addresses to correlate and match records between systems. Ensure that email addresses are accurately maintained and consistent across systems to avoid issues with data synchronization and matching.
 
 ### Name property
-The `Name` property can only be 50 characters long. Characters beyond the 50th will be ignored. In the field mapping, there is a complex mapping that uses a Substring function to select only the first 50 characters. This is done to avoid continuous differences during update actions.
+- **Maximum 50 characters**: The `name` property can only be 50 characters long. Characters beyond the 50th will be ignored. In the field mapping, there is a complex mapping that uses a Substring function to select only the first 50 characters. This is done to avoid continuous differences during update actions.
 
 ### Import Permissions
-The user IDs are not included when fetching permissions.
-Because of this, the import script for permissions needs to first fetch all permissions, then fetch all users separately, and finally retrieve the active permissions for each user individually.
-
+- **No user IDs in permissions**: The user IDs are not included when fetching permissions. Because of this, the import scripts for permissions first fetch all permissions, then fetch all users (with paging) and retrieve the active permissions for each user individually. The account references are then combined per permission.
 
 ## Development resources
 
@@ -115,32 +133,29 @@ Because of this, the import script for permissions needs to first fetch all perm
 
 The following endpoints are used by the connector
 
-| Endpoint                                    | Description                                                  |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| /organisation/employees/findOne             | Retrieve (single) user information                           |
-| /organisation/employees                     | Retrieve all users and Create and Update account information |
-| /organisation/employees/<id>                | Delete user account                                          |
-| /organisation/employees/<id>/getPermissions | Retrieve permission information for user                     |
-| /organisation/accessGroups                  | Retrieve access group information                            |
-| /organisation/linkAccessGroupEmployee       | Grant access group membership                                |
-| /organisation/unlinkAccessGroupEmployee     | Revoke access group membership                               |
-| /organisation/departments                   | Retrieve department information                              |
-| /organisation/linkDepartmentEmployee        | Grant department membership                                  |
-| /organisation/unlinkDepartmentEmployee      | Revoke department membership                                 |
-| /organisation/unlinkDepartmentEmployee      | Revoke department membership                                 |
-| /organisation/unlinkDepartmentEmployee      | Revoke department membership                                 |
+| Endpoint                                    | HTTP Method | Description                              |
+| ------------------------------------------- | ----------- | ---------------------------------------- |
+| /organisation/employees/findOne             | GET         | Retrieve (single) user information       |
+| /organisation/employees                     | GET         | Retrieve all users (import)              |
+| /organisation/employees                     | POST, PUT   | Create and update account information    |
+| /organisation/employees/{id}                | DELETE      | Delete user account                      |
+| /organisation/employees/{id}/getPermissions | GET         | Retrieve permission information for user |
+| /organisation/accessGroups                  | GET         | Retrieve access group information        |
+| /organisation/linkAccessGroupEmployee       | PUT         | Grant access group membership            |
+| /organisation/unlinkAccessGroupEmployee     | PUT         | Revoke access group membership           |
+| /organisation/departments                   | GET         | Retrieve department information          |
+| /organisation/linkDepartmentEmployee        | PUT         | Grant department membership              |
+| /organisation/unlinkDepartmentEmployee      | PUT         | Revoke department membership             |
 
 ### API documentation
+
 > [!NOTE]
-> No Public API documentation is available.
+> No public API documentation is available.
 
 ## Getting help
 
 > [!TIP]
 > _For more information on how to configure a HelloID PowerShell connector, please refer to our [documentation](https://docs.helloid.com/en/provisioning/target-systems/powershell-v2-target-systems.html) pages_.
-
-> [!TIP]
->  _If you need help, feel free to ask questions on our [forum](https://forum.helloid.com/forum/helloid-connectors/provisioning/5355-helloid-conn-prov-target-tripleeye)_.
 
 ## HelloID docs
 

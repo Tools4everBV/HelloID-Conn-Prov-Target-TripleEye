@@ -120,7 +120,8 @@ try {
             if (-not($actionContext.DryRun -eq $true)) {
                 Write-Information 'Creating and correlating TripleEye account'
                 $createdAccount = Invoke-RestMethod @splatCreateParams
-                $outputContext.Data = $createdAccount
+                $createdAccount | Add-Member -NotePropertyName 'registrationURL' -NotePropertyValue "https://simplex-online.nl/app.html?invId=$([uri]::EscapeDataString($createdAccount.invitationId))&email=$([uri]::EscapeDataString($createdAccount.email))&emp=1" -Force
+                $outputContext.Data = $createdAccount | Select-Object -Property @($outputContext.Data.PSObject.Properties.Name)
                 $outputContext.AccountReference = $createdAccount.Id
             } else {
                 Write-Information '[DryRun] Create and correlate TripleEye account, will be executed during enforcement'
@@ -131,7 +132,7 @@ try {
 
         'CorrelateAccount' {
             Write-Information 'Correlating TripleEye account'
-            $outputContext.Data = $correlatedAccount
+            $outputContext.Data = $correlatedAccount | Select-Object -Property @($outputContext.Data.PSObject.Properties.Name)
             $outputContext.AccountReference = $correlatedAccount.Id
             $outputContext.AccountCorrelated = $true
             $auditLogMessage = "Correlated account: [$($outputContext.AccountReference)] on field: [$($correlationField)] with value: [$($correlationValue)]"
